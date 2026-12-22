@@ -202,6 +202,10 @@ public final class Settings {
                 OperationType.getRegistered() // Allow all operation types
         );
 
+        @Comment({"Whether pistons, dispensers and droppers need the redstone_actuate flag to work.",
+                "Claims made before that flag existed don't have it, so this stops all of their redstone."})
+        private boolean restrictRedstone = false;
+
         @Comment("List of worlds where users cannot claim")
         private List<String> unclaimableWorlds = List.of();
 
@@ -308,7 +312,11 @@ public final class Settings {
         }
 
         public boolean isWorldUnclaimable(@NotNull World world) {
-            return unclaimableWorlds.stream().anyMatch(pattern -> world.getName().matches(
+            return isWorldUnclaimable(world.getName());
+        }
+
+        public boolean isWorldUnclaimable(@NotNull String worldName) {
+            return unclaimableWorlds.stream().anyMatch(pattern -> worldName.matches(
                     "(?i)" + Pattern.quote(pattern).replace("*", "\\E.*\\Q")
             ));
         }

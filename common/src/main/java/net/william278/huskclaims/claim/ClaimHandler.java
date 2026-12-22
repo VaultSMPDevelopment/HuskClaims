@@ -47,6 +47,10 @@ public interface ClaimHandler extends Handler {
         if (isOperationIgnored(operation)) {
             return false;
         }
+        if (operation.getType().equals(OperationType.REDSTONE_ACTUATE)
+                && !getPlugin().getSettings().getClaims().isRestrictRedstone()) {
+            return false;
+        }
         return getClaimWorld((World) operation.getOperationPosition().getWorld())
                 .map(world -> !world.isOperationAllowed(operation, getPlugin()))
                 .orElse(false);

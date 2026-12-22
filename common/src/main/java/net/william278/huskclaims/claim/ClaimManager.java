@@ -397,6 +397,10 @@ public interface ClaimManager extends ClaimHandler, ClaimEditor, ClaimPruner {
         pruneClaims();
     }
 
+    default void unloadUnclaimableWorlds() {
+        getClaimWorlds().keySet().removeIf(getPlugin().getSettings().getClaims()::isWorldUnclaimable);
+    }
+
     /**
      * Highlight a claim at a position for a user
      *

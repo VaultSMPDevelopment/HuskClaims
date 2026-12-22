@@ -145,6 +145,7 @@ public class HuskClaimsCommand extends Command implements TabCompletable {
                     plugin.unloadHooks(PluginHook.Register.ON_ENABLE);
                     plugin.loadLocales();
                     plugin.loadSettings();
+                    plugin.unloadUnclaimableWorlds();
                     plugin.loadTrustLevels();
                     plugin.loadHooks(PluginHook.Register.ON_ENABLE);
                     plugin.registerHooks(PluginHook.Register.ON_ENABLE);
