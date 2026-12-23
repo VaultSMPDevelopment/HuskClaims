@@ -19,6 +19,7 @@
 
 package net.william278.huskclaims.command;
 
+import lombok.Getter;
 import net.william278.huskclaims.HuskClaims;
 import net.william278.huskclaims.claim.Claim;
 import net.william278.huskclaims.claim.ClaimWorld;
@@ -30,11 +31,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public class TrustCommand extends InClaimCommand implements TrustableTabCompletable {
 
+    @Getter
     private final TrustLevel level;
 
     protected TrustCommand(@NotNull TrustLevel level, @NotNull HuskClaims plugin) {
@@ -52,8 +53,11 @@ public class TrustCommand extends InClaimCommand implements TrustableTabCompleta
                         @NotNull String[] args) {
         final List<String> toTrust = parseStringList(args, 0);
         if (toTrust.isEmpty()) {
-            plugin.getLocales().getLocale("error_invalid_syntax", getUsage())
-                    .ifPresent(executor::sendMessage);
+            plugin.getMenus().ifPresentOrElse(
+                    menus -> menus.openMembers(executor, world, claim),
+                    () -> plugin.getLocales().getLocale("error_invalid_syntax", getUsage())
+                            .ifPresent(executor::sendMessage)
+            );
             return;
         }
 
@@ -64,13 +68,15 @@ public class TrustCommand extends InClaimCommand implements TrustableTabCompleta
     private void setTrust(@NotNull OnlineUser executor, @NotNull String name,
                           @NotNull ClaimWorld world, @NotNull Claim claim) {
         resolveTrustable(executor, name, claim)
-                .flatMap(t -> checkUserHasAccess(executor, t, claim) ? Optional.of(t) : Optional.empty())
-                .ifPresent(t -> setTrust(executor, t, world, claim));
+                .ifPresent(t -> setTrust(executor, t, world, claim, () -> {}));
     }
 
-    // Set the trust level
-    private void setTrust(@NotNull OnlineUser executor, @NotNull Trustable trustable,
-                          @NotNull ClaimWorld world, @NotNull Claim claim) {
+    public void setTrust(@NotNull OnlineUser executor, @NotNull Trustable trustable,
+                         @NotNull ClaimWorld world, @NotNull Claim claim, @NotNull Runnable onSet) {
+        if (!checkUserHasAccess(executor, trustable, claim)) {
+            return;
+        }
+
         plugin.fireTrustEvent(executor, level, trustable, claim, world, (event) -> {
             if (trustable instanceof User user && claim.isUserBanned(user)) {
                 plugin.getLocales().getLocale("error_user_banned")
@@ -87,6 +93,7 @@ public class TrustCommand extends InClaimCommand implements TrustableTabCompleta
             plugin.getLocales().getLocale("trust_level_set", trustable.getTrustIdentifier(plugin),
                             level.getDisplayName(), level.getColor(), level.getDescription())
                     .ifPresent(executor::sendMessage);
+            onSet.run();
         });
     }
 

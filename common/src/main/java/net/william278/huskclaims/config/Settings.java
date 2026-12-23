@@ -504,6 +504,20 @@ public final class Settings {
 
     }
 
+    @Comment("Settings for the claim menus. Requires Paper")
+    private MenuSettings menus = new MenuSettings();
+
+    @Getter
+    @Configuration
+    @NoArgsConstructor(access = AccessLevel.PRIVATE)
+    public static class MenuSettings {
+
+        @Comment({"Whether Bedrock players get native Bedrock forms. Set to false to show them the same chest menus as Java.",
+                "Requires Floodgate and the Geyser hook to be enabled below"})
+        private boolean bedrockForms = true;
+
+    }
+
     @Comment("Settings for moderation tools")
     private ModerationSettings moderation = new ModerationSettings();
 

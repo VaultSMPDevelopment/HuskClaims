@@ -24,18 +24,47 @@ import net.kyori.adventure.audience.Audience;
 import net.william278.huskclaims.highlighter.PaperBlockDisplayHighlighter;
 import net.william278.huskclaims.listener.ClaimsListener;
 import net.william278.huskclaims.listener.PaperListener;
+import net.william278.huskclaims.menu.ClaimMenus;
+import net.william278.huskclaims.menu.PaperClaimMenus;
 import net.william278.huskclaims.position.Position;
 import net.william278.huskclaims.user.BukkitUser;
 import net.william278.huskclaims.user.ConsoleUser;
 import net.william278.huskclaims.user.OnlineUser;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @NoArgsConstructor
 public class PaperHuskClaims extends BukkitHuskClaims {
+
+    private @Nullable PaperClaimMenus menus;
+
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        if (!isEnabled()) {
+            return;
+        }
+        this.menus = new PaperClaimMenus(this);
+        getServer().getPluginManager().registerEvents(menus, this);
+    }
+
+    @Override
+    public void onDisable() {
+        if (menus != null) {
+            menus.closeAll();
+        }
+        super.onDisable();
+    }
+
+    @Override
+    public Optional<ClaimMenus> getMenus() {
+        return Optional.ofNullable(menus);
+    }
 
     @Override
     @SuppressWarnings("UnstableApiUsage")

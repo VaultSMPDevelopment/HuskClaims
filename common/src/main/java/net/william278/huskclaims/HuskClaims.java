@@ -30,6 +30,7 @@ import net.william278.huskclaims.highlighter.HighlighterProvider;
 import net.william278.huskclaims.hook.HookProvider;
 import net.william278.huskclaims.hook.PluginHook;
 import net.william278.huskclaims.listener.ListenerProvider;
+import net.william278.huskclaims.menu.ClaimMenus;
 import net.william278.huskclaims.moderation.DropsHandler;
 import net.william278.huskclaims.moderation.SignNotifier;
 import net.william278.huskclaims.network.BrokerProvider;
@@ -42,6 +43,7 @@ import net.william278.huskclaims.util.*;
 import org.intellij.lang.annotations.Subst;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Optional;
 import java.util.logging.Level;
 
 /**
@@ -145,6 +147,10 @@ public interface HuskClaims extends Task.Supplier, ConfigProvider, UserProvider,
      * @since 1.0
      */
     void loadMetrics();
+
+    default Optional<ClaimMenus> getMenus() {
+        return Optional.empty();
+    }
 
     /**
      * Disable the plugin

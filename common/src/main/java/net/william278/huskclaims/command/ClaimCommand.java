@@ -69,6 +69,9 @@ public class ClaimCommand extends OnlineUserCommand {
             if (currentMode != mode) {
                 newMode = mode;
             } else if (mode == ClaimingMode.CLAIMS) {
+                if (this.openClaimMenu(executor)) {
+                    return;
+                }
                 plugin.getLocales().getLocale("error_invalid_syntax", String.format("/%s <radius>", getName()))
                         .ifPresent(executor::sendMessage);
                 return;
@@ -79,6 +82,13 @@ public class ClaimCommand extends OnlineUserCommand {
             plugin.getLocales().getLocale("switched_claiming_mode", newMode.getDisplayName(plugin.getLocales()))
                     .ifPresent(executor::sendMessage);
         }));
+    }
+
+    private boolean openClaimMenu(@NotNull OnlineUser user) {
+        return plugin.getMenus().flatMap(menus -> plugin.getClaimWorld(user.getWorld())
+                        .flatMap(world -> world.getClaimAt(user.getPosition())
+                                .map(claim -> menus.openClaim(user, world, claim))))
+                .orElse(false);
     }
 
     private void createClaim(@NotNull OnlineUser user, @Nullable ClaimWorld world, int radius) {
