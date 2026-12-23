@@ -53,10 +53,7 @@ public class ClaimWorld {
     // Cache values
     private static final int INITIAL_CHUNK_CACHE_CAPACITY = 1024;
     private static final int INITIAL_USER_CACHE_CAPACITY = 1024;
-    private static final int INITIAL_SINGLE_CHUNK_CACHE_CAPACITY = 4;
-    private static final int INITIAL_SINGLE_USER_CACHE_CAPACITY = 8;
     private static final float PERFORMANCE_LOAD_FACTOR = 0.6f;
-    private static final float LOW_LATENCY_LOAD_FACTOR = 0.25f;
 
     // The UUID of the admin claim
     public final static UUID ADMIN_CLAIM = UUID.fromString("00000000-0000-0000-0000-000000000000");
@@ -203,8 +200,7 @@ public class ClaimWorld {
         claim.setRegion(newRegion);
         newRegion.getChunks().forEach(chunk -> {
             final long asLong = ((long) chunk[0] << 32) | (chunk[1] & 0xffffffffL);
-            final Set<Claim> chunkClaims = cachedClaims.computeIfAbsent(asLong,
-                    k -> new ConcurrentObject2ObjectMap<Claim, Boolean>(INITIAL_SINGLE_CHUNK_CACHE_CAPACITY, LOW_LATENCY_LOAD_FACTOR).keySet());
+            final Set<Claim> chunkClaims = cachedClaims.computeIfAbsent(asLong, k -> Sets.newConcurrentHashSet());
             chunkClaims.add(claim);
         });
     }
@@ -549,8 +545,7 @@ public class ClaimWorld {
 
     // Cache a user claim
     private void cacheOwnedClaim(@NotNull Claim claim) {
-        final Set<Claim> ownedClaims = userClaims.computeIfAbsent(claim.getOwner().orElse(ADMIN_CLAIM),
-                k -> new ConcurrentObject2ObjectMap<Claim, Boolean>(INITIAL_SINGLE_USER_CACHE_CAPACITY, LOW_LATENCY_LOAD_FACTOR).keySet());
+        final Set<Claim> ownedClaims = userClaims.computeIfAbsent(claim.getOwner().orElse(ADMIN_CLAIM), k -> Sets.newConcurrentHashSet());
         ownedClaims.add(claim);
     }
 
@@ -566,8 +561,7 @@ public class ClaimWorld {
 
         claim.getRegion().getChunks().forEach(chunk -> {
             final long asLong = ((long) chunk[0] << 32) | (chunk[1] & 0xffffffffL);
-            final Set<Claim> chunkClaims = cachedClaims.computeIfAbsent(asLong,
-                    k -> new ConcurrentObject2ObjectMap<Claim, Boolean>(INITIAL_SINGLE_CHUNK_CACHE_CAPACITY, LOW_LATENCY_LOAD_FACTOR).keySet());
+            final Set<Claim> chunkClaims = cachedClaims.computeIfAbsent(asLong, k -> Sets.newConcurrentHashSet());
             chunkClaims.add(claim);
         });
     }
