@@ -52,7 +52,7 @@ public class ClaimFlagsCommand extends OnlineUserCommand implements TabCompletab
 
     @Override
     public void execute(@NotNull OnlineUser executor, @NotNull String[] args) {
-        final String action = parseStringArg(args, 0).orElse("list");
+        final String action = parseStringArg(args, 0).orElse(plugin.getMenus().isPresent() ? "menu" : "list");
         this.handleFlagsCommand(executor, action, removeFirstArg(args));
     }
 
@@ -88,6 +88,7 @@ public class ClaimFlagsCommand extends OnlineUserCommand implements TabCompletab
         }
 
         switch (action.toLowerCase(Locale.ENGLISH)) {
+            case "menu" -> plugin.getMenus().ifPresent(menus -> menus.openFlags(executor, world, claim));
             case "set" -> this.handleSetClaimFlag(executor, claim, world, args);
             case "list" -> this.sendClaimFlagsList(executor, claim, world, parseIntArg(args, 0).orElse(1));
         }
@@ -113,13 +114,7 @@ public class ClaimFlagsCommand extends OnlineUserCommand implements TabCompletab
                 ? world.getWildernessFlags().contains(type)
                 : claim.getDefaultFlags().contains(type));
 
-        // Update flags
-        final Collection<OperationType> types = claim == null ? world.getWildernessFlags() : claim.getDefaultFlags();
-        if (value) {
-            types.add(type);
-        } else {
-            types.remove(type);
-        }
+        this.setFlag(world, claim, type, value);
         plugin.getDatabase().updateClaimWorld(world);
 
         // Send flag list on correct page to indicate the update
@@ -165,15 +160,24 @@ public class ClaimFlagsCommand extends OnlineUserCommand implements TabCompletab
         );
     }
 
+    public void setFlag(@NotNull ClaimWorld world, @Nullable Claim claim, @NotNull OperationType type, boolean value) {
+        final Collection<OperationType> types = claim == null ? world.getWildernessFlags() : claim.getDefaultFlags();
+        if (value) {
+            types.add(type);
+        } else {
+            types.remove(type);
+        }
+    }
+
     // Check that the user has permission to modify flags in this claim
-    private boolean canManageFlagsIn(@NotNull OnlineUser user, @Nullable Claim claim) {
+    public boolean canManageFlagsIn(@NotNull OnlineUser user, @Nullable Claim claim) {
         if (claim == null) {
             return hasPermission(user, "world");
         }
         return hasPermission(user, "other") || claim.isPrivilegeAllowed(MANAGE_FLAGS, user, plugin);
     }
 
-    private boolean canManageFlag(@NotNull CommandUser user, @NotNull OperationType type) {
+    public boolean canManageFlag(@NotNull CommandUser user, @NotNull OperationType type) {
         return user.hasPermission(String.join(".", FLAG_PERMISSION, type.asMinimalString()), true);
     }
 

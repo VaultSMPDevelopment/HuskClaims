@@ -50,7 +50,10 @@ public class TrustListCommand extends InClaimCommand {
     @Override
     public void execute(@NotNull OnlineUser executor, @NotNull ClaimWorld world,
                         @NotNull Claim claim, @NotNull String[] args) {
-        this.sendTrustListMenu(executor, claim, world);
+        plugin.getMenus().ifPresentOrElse(
+                menus -> menus.openMembers(executor, world, claim),
+                () -> this.sendTrustListMenu(executor, claim, world)
+        );
     }
 
     private void sendTrustListMenu(@NotNull OnlineUser executor, @NotNull Claim claim, @NotNull ClaimWorld world) {

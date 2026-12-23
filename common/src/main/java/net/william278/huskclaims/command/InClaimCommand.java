@@ -72,14 +72,21 @@ public abstract class InClaimCommand extends OnlineUserCommand {
         }
 
         final Claim claim = optionalClaim.get();
-        if (privilege != null && !claim.isPrivilegeAllowed(privilege, user, plugin)
-                && !hasPermission(user, "other")) {
+        if (!hasPrivilege(user, claim)) {
             plugin.getLocales().getLocale("no_claim_privilege")
                     .ifPresent(user::sendMessage);
             return;
         }
 
         this.execute(user, world, claim, args);
+    }
+
+    private boolean hasPrivilege(@NotNull OnlineUser user, @NotNull Claim claim) {
+        return privilege == null || claim.isPrivilegeAllowed(privilege, user, plugin) || hasPermission(user, "other");
+    }
+
+    public boolean canUseIn(@NotNull OnlineUser user, @NotNull Claim claim) {
+        return user.hasPermission(getPermission()) && hasPrivilege(user, claim);
     }
 
     /**
@@ -117,8 +124,8 @@ public abstract class InClaimCommand extends OnlineUserCommand {
         return true;
     }
 
-    protected Optional<? extends Trustable> resolveTrustable(@NotNull OnlineUser user, @NotNull String name,
-                                                             @NotNull Claim claim) {
+    public Optional<? extends Trustable> resolveTrustable(@NotNull OnlineUser user, @NotNull String name,
+                                                          @NotNull Claim claim) {
         // Resolve group
         final Settings.UserGroupSettings groups = plugin.getSettings().getUserGroups();
         if (groups.isEnabled() && name.startsWith(groups.getGroupSpecifierPrefix()) && claim.getOwner().isPresent()) {

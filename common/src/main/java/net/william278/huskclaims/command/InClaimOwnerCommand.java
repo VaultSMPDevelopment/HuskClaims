@@ -30,7 +30,6 @@ import net.william278.huskclaims.user.OnlineUser;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Optional;
 
 public abstract class InClaimOwnerCommand extends InClaimCommand {
 
@@ -44,30 +43,33 @@ public abstract class InClaimOwnerCommand extends InClaimCommand {
     @Override
     public void execute(@NotNull OnlineUser executor, @NotNull ClaimWorld world,
                         @NotNull Claim claim, @NotNull String[] args) {
-        final Optional<Claim> parent = claim.getParent();
-        final boolean otherPermission = hasPermission(executor, "other");
-        final boolean isAdminEditable = claim.isAdminClaim() && !ClaimingMode.ADMIN_CLAIMS.canUse(executor);
-
-        // Handle child claims
-        if (parent.isPresent()) {
-            if (isAdminEditable || !otherPermission && !claim.getOwner().map(
-                    uuid -> uuid.equals(executor.getUuid())).orElse(false)) {
-                plugin.getLocales().getLocale(noPrivilegeMessage)
-                        .ifPresent(executor::sendMessage);
-                return;
-            }
-            this.executeChild(executor, world, claim, parent.get(), args);
-            return;
-        }
-
-        // Handle parent claims
-        if (isAdminEditable || !otherPermission && !claim.isPrivilegeAllowed(
-                TrustLevel.Privilege.MANAGE_CHILD_CLAIMS, executor, plugin)) {
+        if (!canEdit(executor, claim)) {
             plugin.getLocales().getLocale(noPrivilegeMessage)
                     .ifPresent(executor::sendMessage);
             return;
         }
-        this.executeParent(executor, world, claim, args);
+
+        claim.getParent().ifPresentOrElse(
+                parent -> this.executeChild(executor, world, claim, parent, args),
+                () -> this.executeParent(executor, world, claim, args)
+        );
+    }
+
+    private boolean canEdit(@NotNull OnlineUser user, @NotNull Claim claim) {
+        if (claim.isAdminClaim() && !ClaimingMode.ADMIN_CLAIMS.canUse(user)) {
+            return false;
+        }
+        if (hasPermission(user, "other")) {
+            return true;
+        }
+        return claim.isChildClaim()
+                ? claim.getOwner().map(uuid -> uuid.equals(user.getUuid())).orElse(false)
+                : claim.isPrivilegeAllowed(TrustLevel.Privilege.MANAGE_CHILD_CLAIMS, user, plugin);
+    }
+
+    @Override
+    public boolean canUseIn(@NotNull OnlineUser user, @NotNull Claim claim) {
+        return super.canUseIn(user, claim) && canEdit(user, claim);
     }
 
     public abstract void executeChild(@NotNull OnlineUser executor, @NotNull ClaimWorld world,

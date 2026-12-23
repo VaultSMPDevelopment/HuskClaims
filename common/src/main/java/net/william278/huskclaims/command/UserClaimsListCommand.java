@@ -76,6 +76,13 @@ public class UserClaimsListCommand extends ClaimsListCommand implements UserList
             return;
         }
 
+        // The menu only knows this server's claims, so cross-server networks keep the full list
+        if (args.length <= 1 && parseSortArg(args, 0).isEmpty() && executor instanceof OnlineUser online
+                && plugin.getMenus().isPresent() && !plugin.getSettings().getCrossServer().isEnabled()) {
+            plugin.getMenus().get().openClaims(online, user);
+            return;
+        }
+
         showUserClaimList(executor, user, page, sort, ascend);
     }
 

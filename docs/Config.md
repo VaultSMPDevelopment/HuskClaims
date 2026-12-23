@@ -254,6 +254,11 @@ highlighter:
 pets:
   # Whether to enable protecting tamed animals to only be harmed/used by their owner
   enabled: true
+# Settings for the claim menus. Requires Paper
+menus:
+  # Whether Bedrock players get native Bedrock forms. Set to false to show them the same chest menus as Java.
+  # Requires Floodgate and the Geyser hook to be enabled below
+  bedrock_forms: true
 # Settings for moderation tools
 moderation:
   signs:

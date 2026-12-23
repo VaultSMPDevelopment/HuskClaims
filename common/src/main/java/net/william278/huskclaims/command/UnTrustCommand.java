@@ -54,8 +54,11 @@ public class UnTrustCommand extends InClaimCommand implements TabCompletable {
                         @NotNull Claim claim, @NotNull String[] args) {
         final List<String> toUnTrust = parseStringList(args, 0);
         if (toUnTrust.isEmpty()) {
-            plugin.getLocales().getLocale("error_invalid_syntax", getUsage())
-                    .ifPresent(executor::sendMessage);
+            plugin.getMenus().ifPresentOrElse(
+                    menus -> menus.openMembers(executor, world, claim),
+                    () -> plugin.getLocales().getLocale("error_invalid_syntax", getUsage())
+                            .ifPresent(executor::sendMessage)
+            );
             return;
         }
 
@@ -66,13 +69,16 @@ public class UnTrustCommand extends InClaimCommand implements TabCompletable {
     private void removeTrust(@NotNull OnlineUser executor, @NotNull String name,
                              @NotNull ClaimWorld world, @NotNull Claim claim) {
         resolveTrustable(executor, name, claim)
-                .flatMap(t -> checkUserHasAccess(executor, t, claim) ? Optional.of(t) : Optional.empty())
-                .ifPresent(trustable -> removeTrust(executor, trustable, world, claim));
+                .ifPresent(trustable -> removeTrust(executor, trustable, world, claim, () -> {}));
     }
 
     @Blocking
-    private void removeTrust(@NotNull OnlineUser executor, @NotNull Trustable toUntrust,
-                             @NotNull ClaimWorld world, @NotNull Claim claim) {
+    public void removeTrust(@NotNull OnlineUser executor, @NotNull Trustable toUntrust,
+                            @NotNull ClaimWorld world, @NotNull Claim claim, @NotNull Runnable onRemoved) {
+        if (!checkUserHasAccess(executor, toUntrust, claim)) {
+            return;
+        }
+
         final String identifier = toUntrust.getTrustIdentifier(plugin);
         final Optional<TrustLevel> trustLevel = claim.getTrustLevel(toUntrust, plugin);
         if (trustLevel.isEmpty()) {
@@ -88,6 +94,7 @@ public class UnTrustCommand extends InClaimCommand implements TabCompletable {
                     .ifPresent(executor::sendMessage);
             plugin.runQueued(() -> plugin.getDatabase().updateClaimWorld(world));
             plugin.invalidateClaimListCache(claim.getOwner().orElse(null));
+            onRemoved.run();
         });
     }
 

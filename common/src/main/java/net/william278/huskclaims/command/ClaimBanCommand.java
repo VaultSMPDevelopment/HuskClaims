@@ -42,20 +42,23 @@ public class ClaimBanCommand extends InClaimCommand implements UserListTabComple
                         @NotNull String[] args) {
         final Optional<BanOption> action = parseStringArg(args, 0).flatMap(BanOption::from);
         if (action.isEmpty()) {
-            plugin.getLocales().getLocale("error_invalid_syntax", getUsage())
-                    .ifPresent(user::sendMessage);
+            plugin.getMenus().filter(menus -> args.length == 0).ifPresentOrElse(
+                    menus -> menus.openBans(user, world, claim),
+                    () -> plugin.getLocales().getLocale("error_invalid_syntax", getUsage())
+                            .ifPresent(user::sendMessage)
+            );
             return;
         }
 
         switch (action.get()) {
-            case BAN -> parseUser(user, removeFirstArg(args)).ifPresent(u -> banUser(user, world, claim, u));
-            case UNBAN -> parseUser(user, removeFirstArg(args)).ifPresent(u -> unBanUser(user, world, claim, u));
+            case BAN -> parseUser(user, removeFirstArg(args)).ifPresent(u -> banUser(user, world, claim, u, () -> {}));
+            case UNBAN -> parseUser(user, removeFirstArg(args)).ifPresent(u -> unBanUser(user, world, claim, u, () -> {}));
             case LIST -> showBanList(user, world, claim);
         }
     }
 
-    private void banUser(@NotNull OnlineUser executor, @NotNull ClaimWorld world, @NotNull Claim claim,
-                         @NotNull User user) {
+    public void banUser(@NotNull OnlineUser executor, @NotNull ClaimWorld world, @NotNull Claim claim,
+                        @NotNull User user, @NotNull Runnable onBanned) {
         if (!checkCanBan(executor, claim, user)) {
             return;
         }
@@ -68,6 +71,7 @@ public class ClaimBanCommand extends InClaimCommand implements UserListTabComple
             plugin.invalidateClaimListCache(claim.getOwner().orElse(null));
             plugin.getLocales().getLocale("user_banned", user.getName())
                     .ifPresent(executor::sendMessage);
+            onBanned.run();
 
             // Teleport the user out of the claim
             plugin.getOnlineUsers().stream().filter(u -> u.equals(user))
@@ -77,8 +81,8 @@ public class ClaimBanCommand extends InClaimCommand implements UserListTabComple
         });
     }
 
-    private void unBanUser(@NotNull OnlineUser executor, @NotNull ClaimWorld world, @NotNull Claim claim,
-                           @NotNull User user) {
+    public void unBanUser(@NotNull OnlineUser executor, @NotNull ClaimWorld world, @NotNull Claim claim,
+                          @NotNull User user, @NotNull Runnable onUnBanned) {
         if (!claim.getBannedUsers().containsKey(user.getUuid())) {
             plugin.getLocales().getLocale("error_user_not_banned", user.getName())
                     .ifPresent(executor::sendMessage);
@@ -91,6 +95,7 @@ public class ClaimBanCommand extends InClaimCommand implements UserListTabComple
             plugin.invalidateClaimListCache(claim.getOwner().orElse(null));
             plugin.getLocales().getLocale("user_unbanned", user.getName())
                     .ifPresent(executor::sendMessage);
+            onUnBanned.run();
         });
     }
 

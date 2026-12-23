@@ -42,18 +42,22 @@ public class ClaimPrivateCommand extends InClaimCommand implements ToggleTabComp
     @Override
     public void execute(@NotNull OnlineUser user, @NotNull ClaimWorld world,
                         @NotNull Claim claim, @NotNull String[] args) {
-        boolean value = parseBooleanArg(args, 0).orElse(!claim.isPrivateClaim());
+        setPrivate(user, world, claim, parseBooleanArg(args, 0).orElse(!claim.isPrivateClaim()), () -> {});
+    }
+
+    public void setPrivate(@NotNull OnlineUser user, @NotNull ClaimWorld world, @NotNull Claim claim,
+                           boolean value, @NotNull Runnable onSet) {
         if (value) {
-            plugin.fireClaimMakePrivateEvent(
-                    user, claim, world,
-                    (event) -> setClaimPrivacy(user, claim, world, true)
-            );
+            plugin.fireClaimMakePrivateEvent(user, claim, world, (event) -> {
+                setClaimPrivacy(user, claim, world, true);
+                onSet.run();
+            });
             return;
         }
-        plugin.fireClaimMakePublicEvent(
-                user, claim, world,
-                (event) -> setClaimPrivacy(user, claim, world, false)
-        );
+        plugin.fireClaimMakePublicEvent(user, claim, world, (event) -> {
+            setClaimPrivacy(user, claim, world, false);
+            onSet.run();
+        });
     }
 
     private void setClaimPrivacy(@NotNull OnlineUser user, @NotNull Claim claim,
