@@ -37,6 +37,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -91,6 +92,28 @@ public class BukkitListener extends BukkitOperationListener implements BukkitPet
                 (mainHand != null ? mainHand.getType() : Material.AIR).getKey().toString(),
                 (offHand != null ? offHand.getType() : Material.AIR).getKey().toString()
         );
+    }
+
+    // Claims are made of whole block columns, so nothing can change until a player or vehicle leaves the one it is in.
+    // Checking that first skips most movement before cloplib looks anything up.
+    @Override
+    @EventHandler(ignoreCancelled = true)
+    public void onPlayerMove(@NotNull PlayerMoveEvent e) {
+        if (e.getTo() != null && !isSameColumn(e.getFrom(), e.getTo())) {
+            super.onPlayerMove(e);
+        }
+    }
+
+    @Override
+    @EventHandler(ignoreCancelled = true)
+    public void onVehicleMove(@NotNull VehicleMoveEvent e) {
+        if (!e.getVehicle().isEmpty() && !isSameColumn(e.getFrom(), e.getTo())) {
+            super.onVehicleMove(e);
+        }
+    }
+
+    private static boolean isSameColumn(@NotNull Location from, @NotNull Location to) {
+        return from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ();
     }
 
     @EventHandler(ignoreCancelled = true)
