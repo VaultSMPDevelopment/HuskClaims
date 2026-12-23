@@ -68,7 +68,7 @@ public abstract class ChestMenu implements InventoryHolder {
         this.inventory = Bukkit.createInventory(this, SIZE, Component.text(title));
     }
 
-    // Returning false closes the menu
+    // Returning false closes the menu, and the one it was opened from
     protected abstract boolean draw();
 
     public final void open() {
@@ -88,7 +88,12 @@ public abstract class ChestMenu implements InventoryHolder {
     }
 
     private boolean isOpen() {
-        return player.isOnline() && player.getOpenInventory().getTopInventory().getHolder(false) == this;
+        return this.openHolder() == this;
+    }
+
+    @Nullable
+    private InventoryHolder openHolder() {
+        return player.isOnline() ? player.getOpenInventory().getTopInventory().getHolder(false) : null;
     }
 
     private boolean redraw() {
@@ -100,7 +105,7 @@ public abstract class ChestMenu implements InventoryHolder {
         if (this.draw()) {
             return true;
         }
-        if (this.isOpen()) {
+        if (this.openHolder() instanceof ChestMenu) {
             player.closeInventory();
         }
         return false;
