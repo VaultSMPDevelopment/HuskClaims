@@ -316,11 +316,18 @@ public class ClaimWorld {
      * @since 1.0
      */
     public Optional<Claim> getParentClaimAt(@NotNull BlockPosition position) {
-        final long asLong = position.getLongChunkCoords();
-        return Optional.ofNullable(cachedClaims.get(asLong)).stream()
-                .flatMap(Collection::stream)
-                .filter(c -> c.getRegion().contains(position))
-                .findFirst();
+        final Set<Claim> claims = cachedClaims.get(position.getLongChunkCoords());
+        return claims == null ? Optional.empty() : findClaimAt(claims, position);
+    }
+
+    // Runs for every movement, spawn and block event, so this avoids the cost of a stream
+    private static Optional<Claim> findClaimAt(@NotNull Set<Claim> claims, @NotNull BlockPosition position) {
+        for (Claim claim : claims) {
+            if (claim.getRegion().contains(position)) {
+                return Optional.of(claim);
+            }
+        }
+        return Optional.empty();
     }
 
     /**
@@ -331,9 +338,12 @@ public class ClaimWorld {
      * @since 1.0
      */
     public Optional<Claim> getClaimAt(@NotNull BlockPosition position) {
-        return getParentClaimAt(position).map(parent -> parent.getChildren().stream()
-                .filter(c -> c.getRegion().contains(position)).findFirst()
-                .orElse(parent));
+        final Optional<Claim> parent = getParentClaimAt(position);
+        if (parent.isEmpty()) {
+            return parent;
+        }
+        final Optional<Claim> child = findClaimAt(parent.get().getChildren(), position);
+        return child.isPresent() ? child : parent;
     }
 
     /**
